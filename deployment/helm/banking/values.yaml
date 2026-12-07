@@ -1,0 +1,96 @@
+global:
+  imageRegistry: banking
+  imageTag: local
+  imagePullPolicy: IfNotPresent
+  imagePullSecrets: []
+  secretName: banking-runtime
+  issuerUri: https://identity.example.invalid/realms/banking
+  jwkSetUri: http://keycloak.banking.svc.cluster.local:8080/realms/banking/protocol/openid-connect/certs
+  tokenUri: http://keycloak.banking.svc.cluster.local:8080/realms/banking/protocol/openid-connect/token
+  kafkaBootstrapServers: kafka.banking.svc.cluster.local:9092
+  redisHost: redis.banking.svc.cluster.local
+  otelEndpoint: http://jaeger-collector.observability.svc.cluster.local:4318/v1/traces
+  tracingSampleProbability: "0.1"
+
+services:
+  api-gateway:
+    enabled: true
+    port: 8080
+    servicePort: 80
+    serviceType: LoadBalancer
+    replicas: 1
+    env:
+      SERVER_PORT: "8080"
+      CUSTOMER_SERVICE_URL: http://customer-service:8081
+      ACCOUNT_SERVICE_URL: http://account-service:8082
+      TRANSACTION_SERVICE_URL: http://transaction-service:8083
+  customer-service:
+    enabled: true
+    port: 8081
+    servicePort: 8081
+    serviceType: ClusterIP
+    replicas: 1
+    env:
+      SERVER_PORT: "8081"
+      DB_URL: jdbc:postgresql://customer-postgres:5432/customers
+      DB_USERNAME: banking
+      REDIS_HOST: redis
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/banking
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+      TRACING_SAMPLING_PROBABILITY: "0.1"
+    secretEnv:
+      DB_PASSWORD: customer-db-password
+  account-service:
+    enabled: true
+    port: 8082
+    servicePort: 8082
+    serviceType: ClusterIP
+    replicas: 1
+    env:
+      SERVER_PORT: "8082"
+      DB_URL: jdbc:postgresql://account-postgres:5432/accounts
+      DB_USERNAME: banking
+      CUSTOMER_SERVICE_URL: http://customer-service:8081
+      CUSTOMER_CLIENT_ID: banking-account-service
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/banking
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/banking/protocol/openid-connect/token
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+      TRACING_SAMPLING_PROBABILITY: "0.1"
+    secretEnv:
+      DB_PASSWORD: account-db-password
+      CUSTOMER_CLIENT_SECRET: account-client-secret
+  transaction-service:
+    enabled: true
+    port: 8083
+    servicePort: 8083
+    serviceType: ClusterIP
+    replicas: 1
+    env:
+      SERVER_PORT: "8083"
+      DB_URL: jdbc:postgresql://transaction-postgres:5432/transactions
+      DB_USERNAME: banking
+      ACCOUNT_SERVICE_URL: http://account-service:8082
+      ACCOUNT_CLIENT_ID: banking-transaction-service
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/banking
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/banking/protocol/openid-connect/token
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+      TRACING_SAMPLING_PROBABILITY: "0.1"
+    secretEnv:
+      DB_PASSWORD: transaction-db-password
+      ACCOUNT_CLIENT_SECRET: transaction-client-secret
+  notification-service:
+    enabled: true
+    port: 8090
+    servicePort: 8090
+    serviceType: ClusterIP
+    replicas: 1
+    env:
+      SERVER_PORT: "8090"
+      DB_URL: jdbc:postgresql://notification-postgres:5432/notifications
+      DB_USERNAME: banking
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+      TRACING_SAMPLING_PROBABILITY: "0.1"
+    secretEnv:
+      DB_PASSWORD: notification-db-password

@@ -1,0 +1,73 @@
+{
+  "realm": "banking",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "roles": {
+    "realm": [
+      { "name": "BANKING_USER" },
+      { "name": "BANKING_SERVICE" },
+      { "name": "BANKING_ADMIN" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "banking-local-client",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:3000/*", "http://localhost:8080/*"],
+      "webOrigins": ["http://localhost:3000", "http://localhost:8080"],
+      "defaultClientScopes": ["web-origins", "profile", "email", "roles"]
+    },
+    {
+      "clientId": "banking-transaction-service",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "local-transaction-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "banking-account-service",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "local-account-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "demo-user",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "demo@example.test",
+      "credentials": [{ "type": "password", "value": "DemoPass123!", "temporary": false }],
+      "realmRoles": ["BANKING_USER"]
+    },
+    {
+      "username": "demo-admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "admin@example.test",
+      "credentials": [{ "type": "password", "value": "AdminPass123!", "temporary": false }],
+      "realmRoles": ["BANKING_ADMIN", "BANKING_USER"]
+    },
+    {
+      "username": "service-account-banking-transaction-service",
+      "enabled": true,
+      "serviceAccountClientId": "banking-transaction-service",
+      "realmRoles": ["BANKING_SERVICE"]
+    },
+    {
+      "username": "service-account-banking-account-service",
+      "enabled": true,
+      "serviceAccountClientId": "banking-account-service",
+      "realmRoles": ["BANKING_SERVICE"]
+    }
+  ]
+}

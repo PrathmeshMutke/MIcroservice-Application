@@ -1,0 +1,5 @@
+apiVersion: v2
+name: banking
+version: 0.1.0
+description: Learning banking microservices application workloads
+type: application
